@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lab07-broken
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: stuck-pod
+  namespace: lab07-broken
+spec:
+  containers:
+    - name: web
+      image: nginx:alpine
+  # No node carries this label, so the pod will remain Pending.
+  # Student diagnoses via: kubectl describe pod stuck-pod -n lab07-broken
+  # Fix: kubectl label node <node-name> environment=production
+  nodeSelector:
+    environment: production

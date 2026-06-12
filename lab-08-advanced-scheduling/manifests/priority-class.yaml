@@ -1,0 +1,54 @@
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: low-priority
+value: 100
+preemptionPolicy: PreemptLowerPriority
+globalDefault: false
+description: "Low-priority workloads — eligible to be preempted"
+---
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: high-priority
+value: 1000
+preemptionPolicy: PreemptLowerPriority
+globalDefault: false
+description: "High-priority workloads — will preempt low-priority pods when resources are scarce"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: low-priority-filler
+spec:
+  replicas: 10
+  selector:
+    matchLabels:
+      app: low-priority-filler
+  template:
+    metadata:
+      labels:
+        app: low-priority-filler
+    spec:
+      priorityClassName: low-priority
+      containers:
+        - name: filler
+          image: nginx:alpine
+          resources:
+            requests:
+              cpu: 200m
+              memory: 128Mi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: high-priority-workload
+spec:
+  priorityClassName: high-priority
+  containers:
+    - name: workload
+      image: nginx:alpine
+      resources:
+        requests:
+          cpu: 200m
+          memory: 128Mi

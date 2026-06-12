@@ -1,0 +1,10 @@
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: web-app-pdb
+  namespace: lab06
+spec:
+  minAvailable: 4
+  selector:
+    matchLabels:
+      app: web-app

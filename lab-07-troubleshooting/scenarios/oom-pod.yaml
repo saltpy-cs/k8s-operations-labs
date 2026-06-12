@@ -1,0 +1,22 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: memory-hog
+  namespace: lab07-broken
+spec:
+  containers:
+    - name: memory-hog
+      image: nginx:alpine
+      # Tries to allocate ~200 MB; the 64Mi limit will trigger an OOMKill
+      command:
+        - sh
+        - -c
+        - 'dd if=/dev/zero bs=1M count=200 | cat > /dev/null; sleep infinity'
+      resources:
+        requests:
+          memory: 32Mi
+          cpu: 50m
+        limits:
+          memory: 64Mi
+          cpu: 100m
+  restartPolicy: Always

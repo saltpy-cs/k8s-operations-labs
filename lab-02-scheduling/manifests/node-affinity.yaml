@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: required-affinity
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: required-affinity
+  template:
+    metadata:
+      labels:
+        app: required-affinity
+    spec:
+      affinity:
+        nodeAffinity:
+          # Pod will NOT be scheduled if no matching node exists.
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: tier
+                    operator: In
+                    values:
+                      - frontend
+      containers:
+        - name: nginx
+          image: nginx:alpine
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: preferred-affinity
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: preferred-affinity
+  template:
+    metadata:
+      labels:
+        app: preferred-affinity
+    spec:
+      affinity:
+        nodeAffinity:
+          # Scheduler prefers matching nodes but will place elsewhere if none qualify.
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              preference:
+                matchExpressions:
+                  - key: tier
+                    operator: In
+                    values:
+                      - frontend
+      containers:
+        - name: nginx
+          image: nginx:alpine
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: anti-affinity-spread
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: anti-affinity-spread
+  template:
+    metadata:
+      labels:
+        app: anti-affinity-spread
+    spec:
+      affinity:
+        podAntiAffinity:
+          # Ensures no two replicas land on the same node.
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  app: anti-affinity-spread
+              topologyKey: kubernetes.io/hostname
+      containers:
+        - name: nginx
+          image: nginx:alpine

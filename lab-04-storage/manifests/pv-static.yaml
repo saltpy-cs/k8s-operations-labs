@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: lab04-storage
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: static-data-pv
+spec:
+  capacity:
+    storage: 1Gi
+  accessModes:
+    - ReadWriteOnce
+  persistentVolumeReclaimPolicy: Retain
+  # Empty string disables dynamic provisioning and enables static binding.
+  storageClassName: ""
+  hostPath:
+    path: /tmp/k8s-lab-data

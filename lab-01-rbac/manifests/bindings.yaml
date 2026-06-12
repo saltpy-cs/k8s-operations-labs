@@ -1,0 +1,42 @@
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pod-reader-binding
+  namespace: lab01
+subjects:
+  - kind: ServiceAccount
+    name: pod-reader-sa
+    namespace: lab01
+roleRef:
+  kind: Role
+  name: pod-reader
+  apiGroup: rbac.authorization.k8s.io
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: deployment-manager-binding
+  namespace: lab01
+subjects:
+  - kind: ServiceAccount
+    name: deployer-sa
+    namespace: lab01
+roleRef:
+  kind: Role
+  name: deployment-manager
+  apiGroup: rbac.authorization.k8s.io
+---
+# ClusterRoleBinding grants pod-reader-sa cluster-wide node visibility,
+# demonstrating that a ServiceAccount from any namespace can be a subject.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: node-viewer-binding
+subjects:
+  - kind: ServiceAccount
+    name: pod-reader-sa
+    namespace: lab01
+roleRef:
+  kind: ClusterRole
+  name: node-viewer
+  apiGroup: rbac.authorization.k8s.io

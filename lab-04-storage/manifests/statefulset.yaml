@@ -1,0 +1,51 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: data-store
+  namespace: lab04-storage
+spec:
+  # Headless service: clusterIP=None gives each pod a stable DNS entry
+  # data-store-0.data-store.lab04-storage.svc.cluster.local
+  clusterIP: None
+  selector:
+    app: data-store
+  ports:
+    - port: 6379
+      name: redis
+---
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: data-store
+  namespace: lab04-storage
+spec:
+  serviceName: data-store
+  replicas: 2
+  selector:
+    matchLabels:
+      app: data-store
+  template:
+    metadata:
+      labels:
+        app: data-store
+    spec:
+      containers:
+        - name: redis
+          image: redis:7-alpine
+          args: ["--appendonly", "yes", "--dir", "/data"]
+          ports:
+            - containerPort: 6379
+              name: redis
+          volumeMounts:
+            - name: data
+              mountPath: /data
+  # Each replica gets its own PVC: data-data-store-0, data-data-store-1
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes:
+          - ReadWriteOnce
+        resources:
+          requests:
+            storage: 500Mi

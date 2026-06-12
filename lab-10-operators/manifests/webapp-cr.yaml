@@ -1,0 +1,19 @@
+apiVersion: apps.example.com/v1alpha1
+kind: WebApp
+metadata:
+  name: my-webapp
+  namespace: lab10-operators
+spec:
+  replicas: 3
+  image: nginx:alpine
+  port: 80
+---
+apiVersion: apps.example.com/v1alpha1
+kind: WebApp
+metadata:
+  name: my-api
+  namespace: lab10-operators
+spec:
+  replicas: 2
+  image: hashicorp/http-echo:latest
+  port: 5678

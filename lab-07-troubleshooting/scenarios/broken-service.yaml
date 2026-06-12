@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: myapp
+  namespace: lab07-broken
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: myapp
+  template:
+    metadata:
+      labels:
+        app: myapp
+    spec:
+      containers:
+        - name: myapp
+          image: hashicorp/http-echo:latest
+          args:
+            - "-text=hello from myapp"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: myapp-svc
+  namespace: lab07-broken
+spec:
+  # BUG: selector uses "my-app" but pods are labelled "myapp" — endpoints will be empty
+  selector:
+    app: my-app
+  ports:
+    - port: 80
+      targetPort: 5678

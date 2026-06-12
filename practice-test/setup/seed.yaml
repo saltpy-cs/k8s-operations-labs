@@ -1,0 +1,189 @@
+# Q1: RBAC — only the namespace is pre-seeded; student creates SA, Role, RoleBinding
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cka-rbac
+---
+# Q2 + Q3: Scheduling namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cka-sched
+---
+# Q2: Deployment pre-seeded with 0 replicas and no affinity — student adds affinity and scales
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pinned-app
+  namespace: cka-sched
+spec:
+  replicas: 0
+  selector:
+    matchLabels:
+      app: pinned-app
+  template:
+    metadata:
+      labels:
+        app: pinned-app
+    spec:
+      containers:
+        - name: app
+          image: nginx:alpine
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+---
+# Q4: ResourceQuota — only the namespace is pre-seeded; student creates the quota
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cka-quota
+---
+# Q5: Storage — only the namespace is pre-seeded; student creates PV, PVC, pod
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cka-storage
+---
+# Q7: Node Drain — Deployment + PodDisruptionBudget in cka-ops
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cka-ops
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: critical-app
+  namespace: cka-ops
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: critical-app
+  template:
+    metadata:
+      labels:
+        app: critical-app
+    spec:
+      containers:
+        - name: app
+          image: nginx:alpine
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+---
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: critical-pdb
+  namespace: cka-ops
+spec:
+  minAvailable: 2
+  selector:
+    matchLabels:
+      app: critical-app
+---
+# Q8 + Q9 + Q10: Troubleshooting namespace
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cka-broken
+---
+# Q8: Pod stuck in Pending — nodeSelector references a label no node carries
+apiVersion: v1
+kind: Pod
+metadata:
+  name: stuck-pod
+  namespace: cka-broken
+spec:
+  nodeSelector:
+    environment: production
+  containers:
+    - name: app
+      image: nginx:alpine
+      resources:
+        requests:
+          cpu: 10m
+          memory: 16Mi
+---
+# Q9: Deployment in CrashLoopBackOff — exits non-zero unless env var has the correct value
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crashing-app
+  namespace: cka-broken
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: crashing-app
+  template:
+    metadata:
+      labels:
+        app: crashing-app
+    spec:
+      containers:
+        - name: app
+          image: busybox:latest
+          command:
+            - sh
+            - -c
+            - |
+              if [ "$REQUIRED_SECRET" != "mysecret123" ]; then
+                echo "FATAL: bad config $REQUIRED_SECRET" >&2
+                sleep 2
+                exit 1
+              fi
+              sleep infinity
+          env:
+            - name: REQUIRED_SECRET
+              value: "wrong-value"
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+---
+# Q10: Deployment with correct label + Service whose selector is deliberately wrong
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: cka-broken
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: app
+          image: hashicorp/http-echo:latest
+          args:
+            - "-text=backend-ok"
+          ports:
+            - containerPort: 5678
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+---
+# Q10: Service selector is intentionally wrong (app=my-backend instead of app=backend)
+# Student must fix the selector so traffic reaches the backend pods
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-svc
+  namespace: cka-broken
+spec:
+  selector:
+    app: my-backend
+  ports:
+    - port: 80
+      targetPort: 5678

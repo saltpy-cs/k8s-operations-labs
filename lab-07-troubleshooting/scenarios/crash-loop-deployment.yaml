@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: crashing-app
+  namespace: lab07-broken
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: crashing-app
+  template:
+    metadata:
+      labels:
+        app: crashing-app
+    spec:
+      containers:
+        - name: app
+          image: busybox:latest
+          command:
+            - sh
+            - -c
+            - |
+              if [ "$REQUIRED_SECRET" != "mysecret123" ]; then
+                echo "ERROR: REQUIRED_SECRET not set correctly: $REQUIRED_SECRET" >&2
+                sleep 2
+                exit 1
+              fi
+              echo "Config OK"
+              sleep infinity
+          env:
+            # Wrong value intentionally — fix to "mysecret123" to resolve CrashLoopBackOff
+            - name: REQUIRED_SECRET
+              value: "wrong-value"

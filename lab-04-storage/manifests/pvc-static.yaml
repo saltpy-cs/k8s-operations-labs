@@ -1,0 +1,14 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: static-data-pvc
+  namespace: lab04-storage
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  # Empty storageClassName targets PVs that also have storageClassName: ""
+  # bypassing the default StorageClass and forcing static binding.
+  storageClassName: ""
